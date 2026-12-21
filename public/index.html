@@ -952,7 +952,7 @@
       outInput.required = false;
     }
 
-    fetch('/api/defaults')
+    fetch('/api/index.js?action=defaults')
       .then((r) => r.json())
       .then((d) => {
         if (d.out) outInput.value = d.out;
@@ -968,7 +968,7 @@
       const origBrowse = browseBtn.innerHTML;
       browseBtn.textContent = 'Opening...';
       try {
-        const res = await fetch('/api/browse-folder', { method: 'POST' });
+        const res = await fetch('/api/index.js?action=browse-folder', { method: 'POST' });
         const data = await res.json();
         if (data.path) outInput.value = data.path;
       } catch (err) {
@@ -1002,7 +1002,7 @@
       }, 1000);
 
       try {
-        const res = await fetch('/api/grab', {
+        const res = await fetch('/api/index.js?action=grab', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1070,7 +1070,7 @@
                 renderTree();
               }
               if (data.outDir) {
-                downloadZipBtn.href = `/api/download-zip?dir=${encodeURIComponent(data.outDir)}`;
+                downloadZipBtn.href = `/api/index.js?action=download-zip&dir=${encodeURIComponent(data.outDir)}`;
                 downloadZipBtn.style.display = 'inline-flex';
               }
               appendLog('ok', `✓ Done! Saved to ${data.outDir || outInput.value}`);
