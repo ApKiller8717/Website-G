@@ -59,8 +59,9 @@ function readJsonBody(req) {
 
 export async function handleRequest(req, res) {
   const url = new URL(req.url, `http://localhost:${PORT}`);
+  const pathname = url.pathname;
 
-  if (req.method === 'GET' && url.pathname === '/') {
+  if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html')) {
     try {
       const html = await fs.readFile(PUBLIC_INDEX, 'utf8');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -72,7 +73,7 @@ export async function handleRequest(req, res) {
     return;
   }
 
-  if (req.method === 'GET' && url.pathname === '/api/defaults') {
+  if (req.method === 'GET' && pathname.endsWith('/defaults')) {
     const isCloud = Boolean(process.env.VERCEL);
     sendJson(res, 200, {
       isCloud,
@@ -84,7 +85,7 @@ export async function handleRequest(req, res) {
     return;
   }
 
-  if (req.method === 'POST' && url.pathname === '/api/browse-folder') {
+  if (req.method === 'POST' && pathname.endsWith('/browse-folder')) {
     if (process.platform !== 'win32') {
       sendJson(res, 400, { error: 'Native folder picker is only supported on Windows.' });
       return;
@@ -98,7 +99,7 @@ export async function handleRequest(req, res) {
     return;
   }
 
-  if (req.method === 'POST' && url.pathname === '/api/grab') {
+  if (req.method === 'POST' && pathname.endsWith('/grab')) {
     let payload;
     try {
       payload = await readJsonBody(req);
@@ -177,7 +178,7 @@ export async function handleRequest(req, res) {
     return;
   }
 
-  if (req.method === 'GET' && url.pathname === '/api/download-zip') {
+  if (req.method === 'GET' && pathname.endsWith('/download-zip')) {
     const dir = url.searchParams.get('dir');
     if (!dir) {
       sendJson(res, 400, { error: 'Missing dir parameter' });
