@@ -2,7 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Grabber, DEFAULTS } from './index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -174,7 +174,7 @@ export async function handleRequest(req, res) {
   res.end('Not found');
 }
 
-if (!process.env.VERCEL) {
+if (!process.env.VERCEL && process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const server = http.createServer(handleRequest);
   server.listen(PORT, '127.0.0.1', () => {
     console.log(`Website Grabber UI running at http://localhost:${PORT}`);
