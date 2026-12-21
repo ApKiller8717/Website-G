@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Website Grabber — Offline Site Mirror</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #e8edf4;
+      --shadow-dark: #c5cedb;
+      --shadow-light: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #4f46e5;
+      --ok: #059669;
+      --warn: #d97706;
+      --err: #dc2626;
+      --neu-out: 8px 8px 18px var(--shadow-dark), -8px -8px 18px var(--shadow-light);
+      --neu-out-sm: 4px 4px 10px var(--shadow-dark), -4px -4px 10px var(--shadow-light);
+      --neu-in: inset 5px 5px 10px var(--shadow-dark), inset -5px -5px 10px var(--shadow-light);
+      --neu-in-sm: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .page-wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 26px 20px 52px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    /* Top Header */
+    .top-bar {
+      background: var(--bg);
+      border-radius: 20px;
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      box-shadow: var(--neu-out);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: var(--bg);
+      box-shadow: var(--neu-out-sm);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--accent);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.38rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .subtitle {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--bg);
+      box-shadow: var(--neu-in-sm);
+      color: var(--ok);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+
+    .status-pill.running {
+      color: var(--accent);
+    }
+    .status-pill.running .status-dot {
+      background: var(--accent);
+      animation: pulse 1.1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.5; }
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: none;
+      background: var(--bg);
+      box-shadow: var(--neu-out-sm);
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: all 0.15s;
+    }
+    .icon-btn:hover { color: var(--text); }
+    .icon-btn:active { box-shadow: var(--neu-in-sm); }
+
+    /* Main Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: 375px 1fr;
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 960px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: var(--neu-out);
+    }
+
+    .config-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .config-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      color: var(--text);
+    }
+    .unlimited-tag {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      box-shadow: var(--neu-in-sm);
+    }
+
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .mini-btn {
+      font-size: 0.72rem;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: none;
+      background: var(--bg);
+      box-shadow: var(--neu-out-sm);
+      color: var(--accent);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .mini-btn:active { box-shadow: var(--neu-in-sm); }
+
+    .field { margin-bottom: 18px; }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-icon {
+      position: absolute;
+      left: 13px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      pointer-events: none;
+    }
+
+    input[type="text"],
+    input[type="url"],
+    textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: #f4f7fb;
+      box-shadow: inset 3px 3px 7px #cbd5e1, inset -3px -3px 7px #ffffff;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+    input::placeholder, textarea::placeholder {
+      color: #64748b;
+    }
+    .input-wrap input { padding-left: 36px; }
+    input:focus, textarea:focus {
+      background: #ffffff;
+      border-color: var(--accent);
+      box-shadow: inset 2px 2px 5px #cbd5e1, 0 0 0 3px rgba(79, 70, 229, 0.18);
+    }
+
+    .presets {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+    .preset-chip {
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--bg);
+      box-shadow: var(--neu-out-sm);
+      color: var(--text);
+      cursor: pointer;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 500;
+    }
+    .preset-chip:active { box-shadow: var(--neu-in-sm); }
+
+    .row { display: flex; gap: 10px; }
+    .row input { flex: 1; }
+
+    .btn-browse {
+      padding: 0 14px;
+      border-radius: 12px;
+      border: none;
+      background: var(--bg);
+      box-shadow: var(--neu-out-sm);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-browse:active:not(:disabled) { box-shadow: var(--neu-in-sm); }
+
+    /* Asset Filters */
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .filter-pill {
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--bg);
+      box-shadow: var(--neu-out-sm);
+      color: var(--text);
+      user-select: none;
+      transition: all 0.15s;
+    }
+    .filter-pill.inactive {
+      box-shadow: var(--neu-in-sm);
+      color: var(--muted);
+      opacity: 0.6;
+    }
+
+    /* Optional Auth */
+    details.auth-box {
+      margin-bottom: 18px;
+      border-radius: 14px;
+      background: var(--bg);
+      box-shadow: var(--neu-in-sm);
+      padding: 12px 14px;
+    }
+    details.auth-box summary {
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    details.auth-box summary::after { content: '+'; color: var(--muted); font-size: 1rem; }
+    details.auth-box[open] summary::after { content: '−'; }
+    .auth-hint { font-size: 0.74rem; color: var(--muted); margin: 8px 0 12px; line-height: 1.45; }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px;
+      border-radius: 14px;
+      border: none;
+      background: var(--bg);
+      box-shadow: var(--neu-out-sm);
+      color: var(--accent);
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-primary:hover:not(:disabled) { color: #3730a3; }
+    .btn-primary:active:not(:disabled) { box-shadow: var(--neu-in-sm); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .config-footer {
+      text-align: center;
+      font-size: 0.71rem;
+      color: var(--muted);
+      margin-top: 14px;
+    }
+
+    /* Right Column */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 720px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .stat-card {
+      background: var(--bg);
+      border-radius: 18px;
+      padding: 16px 18px;
+      box-shadow: var(--neu-out);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .stat-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .stat-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+    }
+    .stat-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      box-shadow: var(--neu-in-sm);
+      display: grid;
+      place-items: center;
+      font-size: 0.85rem;
+    }
+
+    .stat-val-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .stat-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .stat-unit {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    /* Terminal Card */
+    .terminal-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 18px;
+      min-height: 390px;
+      gap: 14px;
+    }
+
+    .term-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .term-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .term-dots { display: flex; gap: 6px; }
+    .term-dots span {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      box-shadow: var(--neu-out-sm);
+    }
+    .dot-r { background: #ef4444; }
+    .dot-y { background: #f59e0b; }
+    .dot-g { background: #22c55e; }
+
+    .main-tabs { display: flex; gap: 8px; }
+    .main-tab {
+      padding: 7px 13px;
+      border-radius: 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      background: var(--bg);
+      box-shadow: var(--neu-out-sm);
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .main-tab.active {
+      box-shadow: var(--neu-in-sm);
+      color: var(--accent);
+    }
+
+    .term-actions { display: flex; gap: 8px; }
+    .term-btn {
+      padding: 6px 11px;
+      border-radius: 9px;
+      border: none;
+      background: var(--bg);
+      box-shadow: var(--neu-out-sm);
+      color: var(--text);
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .term-btn:active { box-shadow: var(--neu-in-sm); }
+
+    .tab-pane {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      background: var(--bg);
+      box-shadow: var(--neu-in);
+      border-radius: 16px;
+      padding: 16px;
+      overflow-y: auto;
+      max-height: 410px;
+    }
+    .tab-pane.active { display: flex; }
+
+    .log-box {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 0.8rem;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .log-info { color: var(--text); }
+    .log-ok { color: var(--ok); }
+    .log-warn { color: var(--warn); }
+    .log-error { color: var(--err); }
+
+    .sub-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sub-tab-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .sub-tab {
+      padding: 6px 11px;
+      border-radius: 9px;
+      border: none;
+      background: var(--bg);
+      box-shadow: var(--neu-out-sm);
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sub-tab.active {
+      box-shadow: var(--neu-in-sm);
+      color: var(--accent);
+    }
+
+    .file-list {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 0.78rem;
+      line-height: 1.7;
+    }
+    .file-item {
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+      color: var(--text);
+      word-break: break-all;
+    }
+    .tree-group { margin-bottom: 10px; }
+    .tree-dir { color: var(--accent); font-weight: 600; margin-bottom: 3px; }
+    .tree-file { color: var(--text); padding-left: 16px; }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="logo">WG</div>
+        <div>
+          <h1>Website Grabber</h1>
+          <p class="subtitle">Mirror any website for offline browsing — no limits, full asset breakdown.</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div id="status-pill" class="status-pill">
+          <span class="status-dot"></span>
+          <span id="status-text">Ready</span>
+        </div>
+        <button type="button" id="reset-btn" class="icon-btn" title="Reset UI">↻</button>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Workspace -->
+    <div class="workspace">
+      <!-- Left: Configuration -->
+      <div class="card">
+        <div class="config-header">
+          <div class="config-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+            CONFIGURATION
+          </div>
+          <span class="unlimited-tag">Unlimited</span>
+        </div>
+
+        <form id="grab-form">
+          <div class="field">
+            <div class="label-row">
+              <label for="url">Website URL</label>
+              <button type="button" id="paste-btn" class="mini-btn" style="display:inline-flex;align-items:center;gap:4px;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                Paste
+              </button>
+            </div>
+            <div class="input-wrap">
+              <span class="input-icon" style="display:grid;place-items:center;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              </span>
+              <input id="url" type="url" placeholder="https://example.com" required />
+            </div>
+            <div class="presets">
+              <span>Presets:</span>
+              <span class="preset-chip" data-url="https://stripe.com">stripe.com</span>
+              <span class="preset-chip" data-url="https://linear.app">linear.app</span>
+              <span class="preset-chip" data-url="https://vercel.com">vercel.com</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="out">Save Location (Folder)</label>
+            </div>
+            <div class="row">
+              <input id="out" type="text" placeholder="D:\grabbed_sites" required />
+              <button type="button" id="browse-btn" class="btn-browse" style="display:inline-flex;align-items:center;gap:6px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                Browse...
+              </button>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label>Asset Filters</label>
+              <span id="filter-count" style="font-size: 0.72rem; color: var(--muted);">5/5 Active</span>
+            </div>
+            <div class="filter-pills" id="asset-filters">
+              <span class="filter-pill" data-type="html">HTML</span>
+              <span class="filter-pill" data-type="css">CSS</span>
+              <span class="filter-pill" data-type="js">JS</span>
+              <span class="filter-pill" data-type="images">Images</span>
+              <span class="filter-pill" data-type="other">Fonts</span>
+            </div>
+          </div>
+
+          <details class="auth-box">
+            <summary>
+              <span style="display:inline-flex;align-items:center;gap:6px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                Optional: Login / Authentication
+              </span>
+            </summary>
+            <p class="auth-hint">
+              For login-protected sites, sign in via browser first, open DevTools (F12) → Network, and paste your <strong>Cookie</strong> or <strong>Authorization</strong> header.
+            </p>
+            <div class="field">
+              <label for="cookie">Session Cookie</label>
+              <textarea id="cookie" rows="2" placeholder="session_id=xyz; token=123"></textarea>
+            </div>
+            <div class="field" style="margin-bottom: 0;">
+              <label for="authHeader">Authorization Header</label>
+              <input id="authHeader" type="text" placeholder="Bearer eyJhbGciOi..." />
+            </div>
+          </details>
+
+          <button type="submit" id="start-btn" class="btn-primary" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            Start Grabbing
+          </button>
+          <div class="config-footer">Full recursive mirror • Localizes all relative links automatically.</div>
+        </form>
+      </div>
+
+      <!-- Right: Stats + Terminal -->
+      <div class="right-col">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">PAGES MIRRORED</span>
+              <span class="stat-icon" style="color:#4f46e5;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              </span>
+            </div>
+            <div class="stat-val-row">
+              <span class="stat-value" id="stat-pages">0</span>
+              <span class="stat-unit">HTML</span>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">ASSETS DOWNLOADED</span>
+              <span class="stat-icon" style="color:#7c3aed;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+              </span>
+            </div>
+            <div class="stat-val-row">
+              <span class="stat-value" id="stat-assets">0</span>
+              <span class="stat-unit">files</span>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">TOTAL SIZE</span>
+              <span class="stat-icon" style="color:#059669;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+              </span>
+            </div>
+            <div class="stat-val-row">
+              <span class="stat-value" id="stat-size">0.0</span>
+              <span class="stat-unit" id="stat-size-unit">MB</span>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">ELAPSED TIME</span>
+              <span class="stat-icon" style="color:#d97706;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </span>
+            </div>
+            <div class="stat-val-row">
+              <span class="stat-value" id="stat-time">00:00</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card terminal-card">
+          <div class="term-bar">
+            <div class="term-left">
+              <div class="term-dots">
+                <span class="dot-r"></span>
+                <span class="dot-y"></span>
+                <span class="dot-g"></span>
+              </div>
+              <div class="main-tabs" id="main-tabs">
+                <button type="button" class="main-tab active" data-pane="terminal">LIVE TERMINAL</button>
+                <button type="button" class="main-tab" data-pane="breakdown">ASSET BREAKDOWN</button>
+                <button type="button" class="main-tab" data-pane="tree">SITE TREE</button>
+              </div>
+            </div>
+            <div class="term-actions">
+              <button type="button" id="copy-logs-btn" class="term-btn" style="display:inline-flex;align-items:center;gap:5px;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                Copy Logs
+              </button>
+              <button type="button" id="clear-logs-btn" class="term-btn" style="display:inline-flex;align-items:center;gap:5px;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <!-- Pane 1: Live Terminal -->
+          <div id="pane-terminal" class="tab-pane active">
+            <div id="logs" class="log-box"><span class="log-info">&gt; Ready. Paste a URL and click "Start Grabbing" to begin offline mirroring.</span></div>
+          </div>
+
+          <!-- Pane 2: Asset Breakdown -->
+          <div id="pane-breakdown" class="tab-pane">
+            <div class="sub-tabs">
+              <div class="sub-tab-group" id="sub-tabs">
+                <button type="button" class="sub-tab active" data-cat="pages">Pages (0)</button>
+                <button type="button" class="sub-tab" data-cat="images">Images (0)</button>
+                <button type="button" class="sub-tab" data-cat="css">CSS (0)</button>
+                <button type="button" class="sub-tab" data-cat="js">JS (0)</button>
+                <button type="button" class="sub-tab" data-cat="other">Other (0)</button>
+              </div>
+              <input id="filter-input" type="text" placeholder="Filter files..." style="max-width: 190px; padding: 6px 12px; font-size: 0.78rem;" />
+            </div>
+            <div id="file-list" class="file-list"><span style="color:var(--muted);">Run a grab to see downloaded files categorized here.</span></div>
+          </div>
+
+          <!-- Pane 3: Site Tree -->
+          <div id="pane-tree" class="tab-pane">
+            <div id="site-tree" class="file-list"><span style="color:var(--muted);">Run a grab to inspect the mirrored directory tree.</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('grab-form');
+    const urlInput = document.getElementById('url');
+    const outInput = document.getElementById('out');
+    const cookieInput = document.getElementById('cookie');
+    const authHeaderInput = document.getElementById('authHeader');
+    const browseBtn = document.getElementById('browse-btn');
+    const startBtn = document.getElementById('start-btn');
+    const pasteBtn = document.getElementById('paste-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const copyLogsBtn = document.getElementById('copy-logs-btn');
+    const clearLogsBtn = document.getElementById('clear-logs-btn');
+    const logsEl = document.getElementById('logs');
+    const statusPill = document.getElementById('status-pill');
+    const statusText = document.getElementById('status-text');
+    const filterInput = document.getElementById('filter-input');
+    const fileListEl = document.getElementById('file-list');
+    const siteTreeEl = document.getElementById('site-tree');
+
+    let currentBreakdown = { pages: [], images: [], css: [], js: [], other: [] };
+    let activeCat = 'pages';
+    let timerInterval = null;
+
+    function setStatus(state, text) {
+      statusPill.className = `status-pill ${state}`;
+      statusText.textContent = text;
+    }
+
+    function appendLog(level, msg) {
+      const line = document.createElement('div');
+      line.className = `log-${level}`;
+      line.textContent = msg;
+      logsEl.appendChild(line);
+      logsEl.scrollTop = logsEl.scrollHeight;
+    }
+
+    document.querySelectorAll('.preset-chip').forEach((chip) => {
+      chip.addEventListener('click', () => { urlInput.value = chip.dataset.url; });
+    });
+
+    pasteBtn.addEventListener('click', async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) urlInput.value = text.trim();
+      } catch {}
+    });
+
+    document.getElementById('asset-filters').addEventListener('click', (e) => {
+      const pill = e.target.closest('.filter-pill');
+      if (!pill) return;
+      pill.classList.toggle('inactive');
+      const activeCount = document.querySelectorAll('#asset-filters .filter-pill:not(.inactive)').length;
+      document.getElementById('filter-count').textContent = `${activeCount}/5 Active`;
+    });
+
+    document.getElementById('main-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.main-tab');
+      if (!btn) return;
+      document.querySelectorAll('.main-tab').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach((p) => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(`pane-${btn.dataset.pane}`).classList.add('active');
+    });
+
+    document.getElementById('sub-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.sub-tab');
+      if (!btn) return;
+      activeCat = btn.dataset.cat;
+      renderBreakdown();
+    });
+    filterInput.addEventListener('input', renderBreakdown);
+
+    function renderBreakdown() {
+      const labels = { pages: 'Pages', images: 'Images', css: 'CSS', js: 'JS', other: 'Other' };
+      document.querySelectorAll('.sub-tab').forEach((btn) => {
+        const key = btn.dataset.cat;
+        const count = (currentBreakdown[key] || []).length;
+        btn.textContent = `${labels[key]} (${count})`;
+        btn.classList.toggle('active', key === activeCat);
+      });
+
+      const q = filterInput.value.trim().toLowerCase();
+      const items = (currentBreakdown[activeCat] || []).filter((item) =>
+        !q || item.path.toLowerCase().includes(q) || item.url.toLowerCase().includes(q)
+      );
+
+      if (items.length === 0) {
+        fileListEl.innerHTML = '<div class="file-item" style="color:var(--muted);">No matching files.</div>';
+      } else {
+        fileListEl.innerHTML = '';
+        for (const item of items) {
+          const div = document.createElement('div');
+          div.className = 'file-item';
+          div.textContent = item.path;
+          div.title = item.url;
+          fileListEl.appendChild(div);
+        }
+      }
+    }
+
+    function renderTree() {
+      const all = [
+        ...currentBreakdown.pages,
+        ...currentBreakdown.css,
+        ...currentBreakdown.js,
+        ...currentBreakdown.images,
+        ...currentBreakdown.other,
+      ];
+      if (all.length === 0) {
+        siteTreeEl.innerHTML = '<span style="color:var(--muted);">No files mirrored yet.</span>';
+        return;
+      }
+      const groups = {};
+      for (const item of all) {
+        const parts = item.path.split('/');
+        const dir = parts.length > 1 ? parts.slice(0, -1).join('/') : '/';
+        if (!groups[dir]) groups[dir] = [];
+        groups[dir].push(parts[parts.length - 1]);
+      }
+      siteTreeEl.innerHTML = '';
+      for (const [dir, files] of Object.entries(groups)) {
+        const grp = document.createElement('div');
+        grp.className = 'tree-group';
+        const dEl = document.createElement('div');
+        dEl.className = 'tree-dir';
+        dEl.textContent = `📁 ${dir}`;
+        grp.appendChild(dEl);
+        for (const f of files.slice(0, 50)) {
+          const fEl = document.createElement('div');
+          fEl.className = 'tree-file';
+          fEl.textContent = `└─ ${f}`;
+          grp.appendChild(fEl);
+        }
+        siteTreeEl.appendChild(grp);
+      }
+    }
+
+    copyLogsBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(logsEl.innerText).catch(() => {});
+      const orig = copyLogsBtn.innerHTML;
+      copyLogsBtn.textContent = 'Copied';
+      setTimeout(() => { copyLogsBtn.innerHTML = orig; }, 1500);
+    });
+
+    clearLogsBtn.addEventListener('click', () => {
+      logsEl.innerHTML = '<span class="log-info">&gt; Logs cleared.</span>';
+    });
+
+    resetBtn.addEventListener('click', () => {
+      logsEl.innerHTML = '<span class="log-info">&gt; Ready. Paste a URL and click "Start Grabbing" to begin offline mirroring.</span>';
+      document.getElementById('stat-pages').textContent = '0';
+      document.getElementById('stat-assets').textContent = '0';
+      document.getElementById('stat-size').textContent = '0.0';
+      document.getElementById('stat-size-unit').textContent = 'MB';
+      document.getElementById('stat-time').textContent = '00:00';
+      setStatus('', 'Ready');
+    });
+
+    fetch('/api/defaults')
+      .then((r) => r.json())
+      .then((d) => { if (d.out) outInput.value = d.out; })
+      .catch(() => {});
+
+    browseBtn.addEventListener('click', async () => {
+      browseBtn.disabled = true;
+      const origBrowse = browseBtn.innerHTML;
+      browseBtn.textContent = 'Opening...';
+      try {
+        const res = await fetch('/api/browse-folder', { method: 'POST' });
+        const data = await res.json();
+        if (data.path) outInput.value = data.path;
+      } catch (err) {
+        appendLog('error', `Folder picker failed: ${err.message}`);
+      } finally {
+        browseBtn.disabled = false;
+        browseBtn.innerHTML = origBrowse;
+      }
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      logsEl.innerHTML = '';
+      startBtn.disabled = true;
+      const origStart = startBtn.innerHTML;
+      startBtn.textContent = 'Grabbing...';
+      setStatus('running', 'Grabbing...');
+
+      const startTime = Date.now();
+      let livePages = 0;
+      let liveAssets = 0;
+      document.getElementById('stat-pages').textContent = '0';
+      document.getElementById('stat-assets').textContent = '0';
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        const sec = Math.floor((Date.now() - startTime) / 1000);
+        const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+        const ss = String(sec % 60).padStart(2, '0');
+        document.getElementById('stat-time').textContent = `${mm}:${ss}`;
+      }, 1000);
+
+      try {
+        const res = await fetch('/api/grab', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url: urlInput.value.trim(),
+            out: outInput.value.trim(),
+            cookie: cookieInput.value.trim(),
+            authHeader: authHeaderInput.value.trim(),
+          }),
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ error: res.statusText }));
+          appendLog('error', err.error || 'Request failed');
+          setStatus('', 'Error');
+          return;
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          const parts = buffer.split('\n\n');
+          buffer = parts.pop();
+
+          for (const part of parts) {
+            const lines = part.split('\n');
+            let eventType = 'message';
+            let dataStr = '';
+            for (const l of lines) {
+              if (l.startsWith('event: ')) eventType = l.slice(7).trim();
+              if (l.startsWith('data: ')) dataStr += l.slice(6);
+            }
+            if (!dataStr) continue;
+            const data = JSON.parse(dataStr);
+
+            if (eventType === 'log') {
+              appendLog(data.level || 'info', data.msg);
+              if (data.level === 'ok') {
+                if (data.msg.startsWith('page')) {
+                  livePages += 1;
+                  document.getElementById('stat-pages').textContent = livePages;
+                } else if (data.msg.startsWith('css') || data.msg.startsWith('asset')) {
+                  liveAssets += 1;
+                  document.getElementById('stat-assets').textContent = liveAssets;
+                }
+                setStatus('running', `Grabbing (${livePages + liveAssets} files)...`);
+              }
+            } else if (eventType === 'done') {
+              setStatus('', 'Completed');
+              document.getElementById('stat-pages').textContent = data.pagesSaved ?? 0;
+              document.getElementById('stat-assets').textContent = data.assetsSaved ?? 0;
+              if (data.bytesHuman) {
+                const [val, unit] = data.bytesHuman.split(' ');
+                document.getElementById('stat-size').textContent = val;
+                document.getElementById('stat-size-unit').textContent = unit || 'B';
+              }
+              if (data.breakdown) {
+                currentBreakdown = data.breakdown;
+                renderBreakdown();
+                renderTree();
+              }
+              appendLog('ok', `✓ Done! Saved to ${data.outDir || outInput.value}`);
+            } else if (eventType === 'error') {
+              setStatus('', 'Error');
+              appendLog('error', `Error: ${data.message}`);
+            }
+          }
+        }
+      } catch (err) {
+        setStatus('', 'Error');
+        appendLog('error', `Connection error: ${err.message}`);
+      } finally {
+        clearInterval(timerInterval);
+        startBtn.disabled = false;
+        startBtn.innerHTML = origStart;
+      }
+    });
+  </script>
+</body>
+</html>

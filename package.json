@@ -1,0 +1,23 @@
+{
+  "name": "website-grabber",
+  "version": "1.0.0",
+  "description": "Mirror a website to local disk, preserving its URL path structure and rewriting links for offline browsing.",
+  "type": "module",
+  "main": "./src/index.js",
+  "bin": {
+    "website-grabber": "./bin/website-grabber.js"
+  },
+  "scripts": {
+    "start": "node ./bin/website-grabber.js",
+    "ui": "node ./src/server.js",
+    "test": "node --test \"test/**/*.test.js\""
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "keywords": ["crawler", "mirror", "scraper", "offline", "wget"],
+  "license": "MIT",
+  "dependencies": {
+    "cheerio": "^1.0.0"
+  }
+}
