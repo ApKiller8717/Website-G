@@ -946,6 +946,12 @@
       setStatus('', 'Ready');
     });
 
+    const isLocalHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+    if (!isLocalHost && saveLocationField) {
+      saveLocationField.style.display = 'none';
+      outInput.required = false;
+    }
+
     fetch('/api/defaults')
       .then((r) => r.json())
       .then((d) => {
