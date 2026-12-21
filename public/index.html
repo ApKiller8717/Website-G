@@ -617,7 +617,7 @@
             </div>
           </div>
 
-          <div class="field">
+          <div class="field" id="save-location-field">
             <div class="label-row">
               <label for="out">Save Location (Folder)</label>
             </div>
@@ -742,6 +742,10 @@
               </div>
             </div>
             <div class="term-actions">
+              <a id="download-zip-btn" class="term-btn" style="display:none;align-items:center;gap:5px;text-decoration:none;color:var(--ok);" download>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Download ZIP
+              </a>
               <button type="button" id="copy-logs-btn" class="term-btn" style="display:inline-flex;align-items:center;gap:5px;">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                 Copy Logs
@@ -794,6 +798,8 @@
     const resetBtn = document.getElementById('reset-btn');
     const copyLogsBtn = document.getElementById('copy-logs-btn');
     const clearLogsBtn = document.getElementById('clear-logs-btn');
+    const downloadZipBtn = document.getElementById('download-zip-btn');
+    const saveLocationField = document.getElementById('save-location-field');
     const logsEl = document.getElementById('logs');
     const statusPill = document.getElementById('status-pill');
     const statusText = document.getElementById('status-text');
@@ -942,7 +948,13 @@
 
     fetch('/api/defaults')
       .then((r) => r.json())
-      .then((d) => { if (d.out) outInput.value = d.out; })
+      .then((d) => {
+        if (d.out) outInput.value = d.out;
+        if (d.isCloud && saveLocationField) {
+          saveLocationField.style.display = 'none';
+          outInput.required = false;
+        }
+      })
       .catch(() => {});
 
     browseBtn.addEventListener('click', async () => {
@@ -964,6 +976,7 @@
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       logsEl.innerHTML = '';
+      downloadZipBtn.style.display = 'none';
       startBtn.disabled = true;
       const origStart = startBtn.innerHTML;
       startBtn.textContent = 'Grabbing...';
@@ -1049,6 +1062,10 @@
                 currentBreakdown = data.breakdown;
                 renderBreakdown();
                 renderTree();
+              }
+              if (data.outDir) {
+                downloadZipBtn.href = `/api/download-zip?dir=${encodeURIComponent(data.outDir)}`;
+                downloadZipBtn.style.display = 'inline-flex';
               }
               appendLog('ok', `✓ Done! Saved to ${data.outDir || outInput.value}`);
             } else if (eventType === 'error') {
