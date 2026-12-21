@@ -181,14 +181,20 @@ export async function handleRequest(req, res) {
       return;
     }
     try {
-      const zipBuf = await createZipBuffer(path.resolve(dir));
-      const zipName = `${path.basename(dir) || 'website'}.zip`;
+      const resolvedDir = path.resolve(dir);
+      const zipBuf = await createZipBuffer(resolvedDir);
+      const zipName = `${path.basename(resolvedDir) || 'website'}.zip`;
       res.writeHead(200, {
         'Content-Type': 'application/zip',
         'Content-Disposition': `attachment; filename="${zipName}"`,
         'Content-Length': zipBuf.length,
+        'Cache-Control': 'no-store',
       });
-      res.end(zipBuf);
+      res.end(zipBuf, () => {
+        if (process.env.VERCEL) {
+          fs.rm(resolvedDir, { recursive: true, force: true }).catch(() => {});
+        }
+      });
     } catch (err) {
       sendJson(res, 500, { error: `Failed to create ZIP: ${err.message}` });
     }
