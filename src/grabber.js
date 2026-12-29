@@ -56,7 +56,7 @@ export class Grabber {
     const onSigint = () => {
       if (this.stopping) process.exit(130);
       this.stopping = true;
-      this.log.warn('Interrupted — finishing in-flight requests, then rewriting links (Ctrl+C again to force quit)');
+      this.log.warn('Interrupted - finishing in-flight requests, then rewriting links (Ctrl+C again to force quit)');
     };
     process.on('SIGINT', onSigint);
     try {
@@ -119,7 +119,7 @@ export class Grabber {
 
   skip(url, reason) {
     this.skipped.push({ url: url.href ?? String(url), reason });
-    this.log.debug(`skip ${url.href ?? url} — ${reason}`);
+    this.log.debug(`skip ${url.href ?? url} - ${reason}`);
   }
 
   fail(url, reason) {
@@ -176,7 +176,7 @@ export class Grabber {
     if (isPageKind && final.origin !== this.origin) {
       if (item.root) {
         // e.g. example.com → www.example.com: adopt the new origin for the whole crawl.
-        this.log.info(`Start URL redirected to ${final.origin} — crawling that origin instead`);
+        this.log.info(`Start URL redirected to ${final.origin} - crawling that origin instead`);
         this.origin = final.origin;
         localUrl = new URL(url.pathname + url.search, final.origin);
         this.seen.add(localPathFor(localUrl));
