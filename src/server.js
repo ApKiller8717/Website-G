@@ -148,6 +148,7 @@ export async function handleRequest(req, res) {
         out: outDir,
         maxPages: Infinity,
         maxDepth: Infinity,
+        maxSizeMB: Infinity,
         concurrency: 6,
         headers,
         logger,
@@ -155,6 +156,12 @@ export async function handleRequest(req, res) {
 
       const grabber = new Grabber(options);
       const report = await grabber.run();
+
+      const format = ['html', 'react', 'wordpress'].includes(payload.format) ? payload.format : 'html';
+      if (format !== 'html') {
+        logger.info(`Converting grabbed site to ${format.toUpperCase()} format...`);
+        await convertExportFormat(report.outDir, format, logger);
+      }
 
       const breakdown = { pages: [], images: [], css: [], js: [], other: [] };
       const imgExts = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.ico', '.avif', '.bmp']);
@@ -301,6 +308,93 @@ function crc32(buf) {
   let c = 0xffffffff;
   for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
+}
+
+async function convertExportFormat(outDir, format, logger) {
+  const indexHtmlPath = path.join(outDir, 'index.html');
+  let html = '';
+  try {
+    html = await fs.readFile(indexHtmlPath, 'utf8');
+  } catch {
+    logger?.warn?.('No index.html found to convert; keeping raw files.');
+    return;
+  }
+
+  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const siteTitle = titleMatch ? titleMatch[1].trim() : 'Grabbed Website';
+  const bodyMatch = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+  const bodyContent = bodyMatch ? bodyMatch[1] : html;
+  const headMatch = html.match(/<head[^>]*>([\s\S]*?)<\/head>/i);
+  const headContent = headMatch ? headMatch[1] : '';
+
+  if (format === 'react') {
+    const publicDir = path.join(outDir, 'public');
+    const srcDir = path.join(outDir, 'src');
+    await fs.mkdir(publicDir, { recursive: true });
+    await fs.mkdir(srcDir, { recursive: true });
+
+    // Move existing grabbed files/folders into public/
+    const entries = await fs.readdir(outDir, { withFileTypes: true });
+    for (const e of entries) {
+      if (e.name === 'public' || e.name === 'src') continue;
+      await fs.rename(path.join(outDir, e.name), path.join(publicDir, e.name));
+    }
+
+    await fs.writeFile(
+      path.join(outDir, 'package.json'),
+      JSON.stringify(
+        {
+          name: 'grabbed-react-app',
+          private: true,
+          version: '1.0.0',
+          type: 'module',
+          scripts: { dev: 'vite', build: 'vite build', preview: 'vite preview' },
+          dependencies: { react: '^18.3.1', 'react-dom': '^18.3.1' },
+          devDependencies: { '@vitejs/plugin-react': '^4.3.1', vite: '^5.4.0' },
+        },
+        null,
+        2
+      )
+    );
+
+    await fs.writeFile(
+      path.join(outDir, 'vite.config.js'),
+      `import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\nexport default defineConfig({ plugins: [react()] });\n`
+    );
+
+    await fs.writeFile(
+      path.join(outDir, 'index.html'),
+      `<!DOCTYPE html>\n<html lang="en">\n<head>\n${headContent}\n</head>\n<body>\n  <div id="root"></div>\n  <script type="module" src="/src/main.jsx"></script>\n</body>\n</html>\n`
+    );
+
+    await fs.writeFile(
+      path.join(srcDir, 'main.jsx'),
+      `import React from 'react';\nimport ReactDOM from 'react-dom/client';\nimport App from './App.jsx';\n\nReactDOM.createRoot(document.getElementById('root')).render(<App />);\n`
+    );
+
+    const escapedBody = JSON.stringify(bodyContent);
+    await fs.writeFile(
+      path.join(srcDir, 'App.jsx'),
+      `import React from 'react';\n\nconst PAGE_HTML = ${escapedBody};\n\nexport default function App() {\n  return <div dangerouslySetInnerHTML={{ __html: PAGE_HTML }} />;\n}\n`
+    );
+    logger?.ok?.('Converted to React (Vite) project!');
+  } else if (format === 'wordpress') {
+    await fs.writeFile(
+      path.join(outDir, 'style.css'),
+      `/*\nTheme Name: ${siteTitle}\nDescription: Converted from grabbed website\nVersion: 1.0.0\n*/\n`
+    );
+
+    await fs.writeFile(
+      path.join(outDir, 'functions.php'),
+      `<?php\nfunction grabbed_theme_setup() {\n  add_theme_support('title-tag');\n}\nadd_action('after_setup_theme', 'grabbed_theme_setup');\n`
+    );
+
+    await fs.writeFile(
+      path.join(outDir, 'index.php'),
+      `<?php /* Grabbed WordPress Theme */ ?>\n<!DOCTYPE html>\n<html <?php language_attributes(); ?>>\n<head>\n  <meta charset="<?php bloginfo('charset'); ?>">\n  <?php wp_head(); ?>\n  ${headContent}\n</head>\n<body <?php body_class(); ?>>\n  ${bodyContent}\n  <?php wp_footer(); ?>\n</body>\n</html>\n`
+    );
+    logger?.ok?.('Converted to WordPress Theme (style.css, index.php, functions.php)!');
+  }
 }
 
 if (!process.env.VERCEL && process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
