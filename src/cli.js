@@ -4,7 +4,7 @@ import { Grabber, DEFAULTS } from './grabber.js';
 import { createLogger, c } from './logger.js';
 
 const HELP = `
-${c.bold('Website Grabber')} — mirror a website to disk, keeping its URL path structure.
+${c.bold('Website Grabber')} - mirror a website to disk, keeping its URL path structure.
 
 ${c.bold('Usage')}
   website-grabber <url> [options]
@@ -128,11 +128,11 @@ function printSummary(r) {
   console.log(`  Skipped       : ${r.skipped}`);
   for (const [reason, n] of Object.entries(r.skippedByReason)) console.log(c.dim(`      ${n} × ${reason}`));
   console.log(`  Failed        : ${r.failed.length ? c.red(r.failed.length) : 0}`);
-  for (const f of r.failed.slice(0, 15)) console.log(c.dim(`      ${f.reason} — ${f.url}`));
+  for (const f of r.failed.slice(0, 15)) console.log(c.dim(`      ${f.reason} - ${f.url}`));
   if (r.failed.length > 15) console.log(c.dim(`      … and ${r.failed.length - 15} more`));
   console.log(`  Downloaded    : ${r.bytesHuman} in ${r.seconds}s`);
   console.log(`  Saved to      : ${r.outDir}`);
-  if (r.pagesSaved === 0) console.log(c.red('\nNo pages were saved — check the URL and your network connection.'));
+  if (r.pagesSaved === 0) console.log(c.red('\nNo pages were saved - check the URL and your network connection.'));
   else console.log(`\nOpen ${c.cyan(`${r.outDir}/index.html`)} in a browser to browse offline.`);
   console.log(line);
 }
