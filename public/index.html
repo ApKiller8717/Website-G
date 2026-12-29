@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Website Grabber — Offline Site Mirror</title>
+  <title>Website Grabber - Offline Site Mirror</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -521,6 +521,61 @@
     .log-warn { color: var(--warn); }
     .log-error { color: var(--err); }
 
+    .dl-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 0.76rem;
+    }
+    .dl-table th {
+      text-align: left;
+      padding: 6px 8px;
+      color: var(--muted);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    }
+    .dl-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+      vertical-align: middle;
+    }
+    .type-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      box-shadow: var(--neu-out-sm);
+    }
+    .tb-html { color: #4f46e5; }
+    .tb-img { color: #059669; }
+    .tb-css { color: #0284c7; }
+    .tb-js { color: #d97706; }
+    .tb-font { color: #db2777; }
+    .tb-info { color: var(--muted); }
+    .tb-err { color: var(--err); }
+
+    .prog-wrap {
+      width: 110px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--bg);
+      box-shadow: var(--neu-in-sm);
+      overflow: hidden;
+      margin-left: auto;
+    }
+    .prog-bar {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #10b981, #34d399);
+      width: 100%;
+      transition: width 0.25s ease;
+    }
+    .prog-bar.err { background: var(--err); }
+
     .sub-tabs {
       display: flex;
       gap: 8px;
@@ -570,7 +625,7 @@
         <div class="logo">WG</div>
         <div>
           <h1>Website Grabber</h1>
-          <p class="subtitle">Mirror any website for offline browsing — no limits, full asset breakdown.</p>
+          <p class="subtitle">Mirror any website for offline browsing - no limits, full asset breakdown.</p>
         </div>
       </div>
       <div class="top-actions">
@@ -641,6 +696,17 @@
               <span class="filter-pill" data-type="js">JS</span>
               <span class="filter-pill" data-type="images">Images</span>
               <span class="filter-pill" data-type="other">Fonts</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label>Export Format</label>
+            </div>
+            <div class="filter-pills" id="export-format">
+              <span class="filter-pill" data-format="html">HTML (Static)</span>
+              <span class="filter-pill inactive" data-format="react">React (Vite)</span>
+              <span class="filter-pill inactive" data-format="wordpress">WordPress Theme</span>
             </div>
           </div>
 
@@ -759,7 +825,22 @@
 
           <!-- Pane 1: Live Terminal -->
           <div id="pane-terminal" class="tab-pane active">
-            <div id="logs" class="log-box"><span class="log-info">&gt; Ready. Paste a URL and click "Start Grabbing" to begin offline mirroring.</span></div>
+            <table class="dl-table">
+              <thead>
+                <tr>
+                  <th style="width:78px;">Type</th>
+                  <th>File / URL</th>
+                  <th style="width:125px;text-align:right;">Progress</th>
+                </tr>
+              </thead>
+              <tbody id="logs">
+                <tr>
+                  <td><span class="type-badge tb-info">READY</span></td>
+                  <td style="color:var(--muted);">Paste a URL and click "Start Grabbing" to begin offline mirroring.</td>
+                  <td><div class="prog-wrap"><div class="prog-bar" style="width:0%;"></div></div></td>
+                </tr>
+              </tbody>
+            </table>
           </div>
 
           <!-- Pane 2: Asset Breakdown -->
@@ -816,12 +897,31 @@
       statusText.textContent = text;
     }
 
+    function detectFileType(level, msg) {
+      if (level === 'error') return { label: 'ERROR', cls: 'tb-err', pct: 100, err: true };
+      if (level === 'warn') return { label: 'WARN', cls: 'tb-js', pct: 100 };
+      const lower = msg.toLowerCase();
+      if (msg.startsWith('page') || lower.includes('.html')) return { label: 'HTML', cls: 'tb-html', pct: 100 };
+      if (msg.startsWith('css') || lower.includes('.css')) return { label: 'CSS', cls: 'tb-css', pct: 100 };
+      if (lower.includes('.js')) return { label: 'JS', cls: 'tb-js', pct: 100 };
+      if (/\.(png|jpg|jpeg|gif|webp|svg|ico|avif)/.test(lower)) return { label: 'IMAGE', cls: 'tb-img', pct: 100 };
+      if (/\.(woff2?|ttf|otf|eot)/.test(lower)) return { label: 'FONT', cls: 'tb-font', pct: 100 };
+      return { label: level === 'ok' ? 'FILE' : 'INFO', cls: 'tb-info', pct: level === 'ok' ? 100 : 40 };
+    }
+
     function appendLog(level, msg) {
-      const line = document.createElement('div');
-      line.className = `log-${level}`;
-      line.textContent = msg;
-      logsEl.appendChild(line);
-      logsEl.scrollTop = logsEl.scrollHeight;
+      const info = detectFileType(level, msg);
+      const tr = document.createElement('tr');
+      const cleanMsg = msg.replace(/^(page|css|asset)\s+\d+\s+/i, '');
+      tr.innerHTML = `
+        <td><span class="type-badge ${info.cls}">${info.label}</span></td>
+        <td style="word-break:break-all;color:${level === 'error' ? 'var(--err)' : 'var(--text)'};"></td>
+        <td><div class="prog-wrap"><div class="prog-bar ${info.err ? 'err' : ''}" style="width:${info.pct}%;"></div></div></td>
+      `;
+      tr.children[1].textContent = cleanMsg;
+      logsEl.appendChild(tr);
+      const pane = logsEl.closest('.tab-pane');
+      if (pane) pane.scrollTop = pane.scrollHeight;
     }
 
     document.querySelectorAll('.preset-chip').forEach((chip) => {
@@ -833,6 +933,15 @@
         const text = await navigator.clipboard.readText();
         if (text) urlInput.value = text.trim();
       } catch {}
+    });
+
+    let selectedFormat = 'html';
+    document.getElementById('export-format').addEventListener('click', (e) => {
+      const pill = e.target.closest('.filter-pill');
+      if (!pill) return;
+      document.querySelectorAll('#export-format .filter-pill').forEach((p) => p.classList.add('inactive'));
+      pill.classList.remove('inactive');
+      selectedFormat = pill.dataset.format;
     });
 
     document.getElementById('asset-filters').addEventListener('click', (e) => {
@@ -1008,6 +1117,7 @@
           body: JSON.stringify({
             url: urlInput.value.trim(),
             out: outInput.value.trim(),
+            format: selectedFormat,
             cookie: cookieInput.value.trim(),
             authHeader: authHeaderInput.value.trim(),
           }),
