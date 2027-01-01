@@ -157,13 +157,6 @@ export async function handleRequest(req, res) {
       const grabber = new Grabber(options);
       const report = await grabber.run();
 
-      const format = ['html', 'react', 'wordpress'].includes(payload.format) ? payload.format : 'html';
-      if (format !== 'html') {
-        logger.info(`Converting grabbed site to ${format.toUpperCase()} format...`);
-        await convertExportFormat(report.outDir, format, logger);
-      }
-      await writeGrabReadme(report.outDir, report, format);
-
       const breakdown = { pages: [], images: [], css: [], js: [], other: [] };
       const imgExts = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.ico', '.avif', '.bmp']);
       const jsExts = new Set(['.js', '.mjs', '.cjs']);
@@ -177,6 +170,13 @@ export async function handleRequest(req, res) {
         else if (imgExts.has(ext)) breakdown.images.push(item);
         else breakdown.other.push(item);
       }
+
+      const format = ['html', 'react', 'wordpress'].includes(payload.format) ? payload.format : 'html';
+      if (format !== 'html') {
+        logger.info(`Converting grabbed site to ${format.toUpperCase()} format...`);
+        await convertExportFormat(report.outDir, format, logger);
+      }
+      await writeGrabReadme(report.outDir, report, format, breakdown);
 
       sendEvent('done', { ...report, breakdown });
     } catch (err) {
@@ -398,15 +398,51 @@ async function convertExportFormat(outDir, format, logger) {
   }
 }
 
-async function writeGrabReadme(outDir, report, format) {
+async function writeGrabReadme(outDir, report, format, breakdown) {
+  const fonts = new Set();
+  const colors = new Set();
+
+  try {
+    const html = await fs.readFile(path.join(outDir, 'index.html'), 'utf8');
+    const gfMatches = html.matchAll(/fonts\.googleapis\.com\/css2?\?family=([^"'&]+)/gi);
+    for (const m of gfMatches) {
+      fonts.add(decodeURIComponent(m[1]).replace(/\+/g, ' ').split(':')[0]);
+    }
+    const hexMatches = html.matchAll(/#([0-9a-fA-F]{6})\b/g);
+    for (const m of hexMatches) {
+      if (colors.size < 12) colors.add(`#${m[1].toLowerCase()}`);
+    }
+  } catch {}
+
+  for (const item of (breakdown?.other || [])) {
+    if (/\.(woff2?|ttf|otf|eot)$/i.test(item.path)) {
+      fonts.add(path.basename(item.path));
+    }
+  }
+
   const lines = [
-    `Website Grabber - Offline Mirror`,
-    `================================`,
-    `Source URL : ${report.startUrl}`,
-    `Export Type: ${format.toUpperCase()}`,
-    `Pages Saved: ${report.pagesSaved}`,
-    `Assets     : ${report.assetsSaved}`,
-    `Total Size : ${report.bytesHuman}`,
+    `Website Grabber - Developer README`,
+    `==================================`,
+    `Source URL   : ${report.startUrl}`,
+    `Export Type  : ${format.toUpperCase()}`,
+    `Total Size   : ${report.bytesHuman}`,
+    `Time Taken   : ${report.seconds}s`,
+    ``,
+    `Asset Summary:`,
+    `--------------`,
+    `- Pages (HTML) : ${breakdown?.pages?.length ?? report.pagesSaved}`,
+    `- Images       : ${breakdown?.images?.length ?? 0}`,
+    `- Stylesheets  : ${breakdown?.css?.length ?? 0}`,
+    `- Scripts (JS) : ${breakdown?.js?.length ?? 0}`,
+    `- Fonts/Other  : ${breakdown?.other?.length ?? 0}`,
+    ``,
+    `Detected Fonts:`,
+    `---------------`,
+    fonts.size ? [...fonts].map((f) => `- ${f}`).join('\n') : `- (None detected in index.html)`,
+    ``,
+    `Detected Colors (Hex):`,
+    `----------------------`,
+    colors.size ? [...colors].join(', ') : `(None detected in index.html)`,
     ``,
     `How to Run / Open:`,
     `------------------`,
