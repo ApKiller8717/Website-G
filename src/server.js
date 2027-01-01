@@ -162,6 +162,7 @@ export async function handleRequest(req, res) {
         logger.info(`Converting grabbed site to ${format.toUpperCase()} format...`);
         await convertExportFormat(report.outDir, format, logger);
       }
+      await writeGrabReadme(report.outDir, report, format);
 
       const breakdown = { pages: [], images: [], css: [], js: [], other: [] };
       const imgExts = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.ico', '.avif', '.bmp']);
@@ -395,6 +396,48 @@ async function convertExportFormat(outDir, format, logger) {
     );
     logger?.ok?.('Converted to WordPress Theme (style.css, index.php, functions.php)!');
   }
+}
+
+async function writeGrabReadme(outDir, report, format) {
+  const lines = [
+    `Website Grabber - Offline Mirror`,
+    `================================`,
+    `Source URL : ${report.startUrl}`,
+    `Export Type: ${format.toUpperCase()}`,
+    `Pages Saved: ${report.pagesSaved}`,
+    `Assets     : ${report.assetsSaved}`,
+    `Total Size : ${report.bytesHuman}`,
+    ``,
+    `How to Run / Open:`,
+    `------------------`,
+  ];
+
+  if (format === 'react') {
+    lines.push(
+      `1. Open a terminal in this folder.`,
+      `2. Run: npm install`,
+      `3. Run: npm run dev`,
+      `4. Open the local URL shown in terminal.`
+    );
+  } else if (format === 'wordpress') {
+    lines.push(
+      `1. Zip this folder.`,
+      `2. In WordPress Admin -> Appearance -> Themes -> Add New -> Upload Theme.`,
+      `3. Upload the ZIP and click Activate.`
+    );
+  } else {
+    lines.push(
+      `Option A (Recommended - works for all sites including Next.js / SPA):`,
+      `  1. Open a terminal in this folder.`,
+      `  2. Run: npx serve .`,
+      `  3. Open http://localhost:3000 in your browser.`,
+      ``,
+      `Option B (Simple static HTML sites):`,
+      `  Open index.html directly in your browser.`
+    );
+  }
+
+  await fs.writeFile(path.join(outDir, 'README.txt'), lines.join('\n') + '\n', 'utf8');
 }
 
 if (!process.env.VERCEL && process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
